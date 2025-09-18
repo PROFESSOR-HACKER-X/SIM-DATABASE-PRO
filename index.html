@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PROFESSOR-PARI SIM DATABASE</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;500;700&family=Rajdhani:wght@500;700&display=swap');
+
+    :root {
+      --primary: #4361EE;
+      --primary-light: #4895EF;
+      --primary-dark: #3A0CA3;
+      --accent: #7209B7;
+      --accent-light: #B5179E;
+      --secondary: #06D6A0;
+      --text: #F8F9FA;
+      --bg-dark: #0B0B1D;
+      --bg-card: rgba(15, 15, 45, 0.9);
+      --bg-input: rgba(10, 10, 35, 0.7);
+      --glow: rgba(67, 97, 238, 0.7);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Rajdhani', sans-serif;
+      overflow-x: hidden;
+      background: var(--bg-dark);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      position: relative;
+    }
+
+    /* MATRIX RAIN CANVAS */
+    #matrixCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 0;
+      opacity: 0.3;
+    }
+
+    /* HEADER */
+    .header {
+      text-align: center;
+      margin-bottom: 30px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .logo {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 2.8rem;
+      background: linear-gradient(135deg, var(--primary), var(--accent-light));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 0 15px rgba(67, 97, 238, 0.5);
+      letter-spacing: 3px;
+      margin-bottom: 10px;
+      position: relative;
+      display: inline-block;
+    }
+
+    .logo::after {
+      content: '';
+      position: absolute;
+      bottom: -10px;
+      left: 0;
+      width: 100%;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, var(--primary), var(--accent), transparent);
+      animation: scanline 3s linear infinite;
+    }
+
+    @keyframes scanline {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+
+    .subtitle {
+      font-size: 1.3rem;
+      color: var(--secondary);
+      margin-top: 5px;
+      letter-spacing: 2px;
+      font-weight: 500;
+    }
+
+    /* CONTAINER */
+    .container {
+      position: relative;
+      z-index: 2;
+      background: rgba(11, 11, 29, 0.8);
+      border: 1px solid var(--primary);
+      border-radius: 16px;
+      box-shadow: 0 0 40px rgba(67, 97, 238, 0.3);
+      padding: 35px;
+      width: 100%;
+      max-width: 700px;
+      backdrop-filter: blur(8px);
+    }
+
+    /* SEARCH SECTION */
+    .search-section {
+      margin-bottom: 25px;
+    }
+
+    .input-group {
+      position: relative;
+      margin-bottom: 20px;
+    }
+
+    input {
+      width: 100%;
+      padding: 16px 22px;
+      border-radius: 10px;
+      border: 1px solid var(--primary);
+      background: var(--bg-input);
+      color: var(--text);
+      font-size: 1.1rem;
+      outline: none;
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 500;
+      transition: all 0.3s ease;
+    }
+
+    input:focus {
+      box-shadow: 0 0 20px var(--glow);
+      border-color: var(--primary-light);
+    }
+
+    input::placeholder {
+      color: #7C7CBA;
+      font-style: italic;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 16px;
+      border-radius: 10px;
+      border: none;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #FFF;
+      font-size: 1.2rem;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-family: 'Orbitron', sans-serif;
+      box-shadow: 0 5px 20px rgba(67, 97, 238, 0.4);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+      transition: 0.5s;
+    }
+
+    .btn:hover::before {
+      left: 100%;
+    }
+
+    .btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 25px rgba(67, 97, 238, 0.6);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+      box-shadow: 0 3px 15px rgba(67, 97, 238, 0.4);
+    }
+
+    /* RESULT CARDS */
+    .result {
+      margin-top: 25px;
+      border: 1px solid var(--primary);
+      border-radius: 12px;
+      padding: 25px;
+      max-height: 400px;
+      overflow-y: auto;
+      background: var(--bg-card);
+      box-shadow: inset 0 0 25px rgba(67, 97, 238, 0.2);
+    }
+
+    .result::-webkit-scrollbar {
+      width: 10px;
+    }
+
+    .result::-webkit-scrollbar-track {
+      background: rgba(10, 10, 35, 0.5);
+      border-radius: 10px;
+    }
+
+    .result::-webkit-scrollbar-thumb {
+      background: linear-gradient(var(--primary), var(--accent));
+      border-radius: 10px;
+    }
+
+    .card {
+      background: rgba(20, 20, 50, 0.9);
+      border-radius: 10px;
+      padding: 20px;
+      margin: 18px 0;
+      border-left: 4px solid var(--accent);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+      transition: all 0.3s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 12px 25px rgba(114, 9, 183, 0.3);
+    }
+
+    .data-row {
+      display: flex;
+      margin-bottom: 12px;
+      align-items: flex-start;
+    }
+
+    .head {
+      font-weight: bold;
+      color: var(--primary-light);
+      min-width: 140px;
+      text-transform: uppercase;
+      font-size: 1rem;
+      letter-spacing: 0.5px;
+      font-family: 'Share Tech Mono', monospace;
+    }
+
+    .value {
+      color: var(--text);
+      word-break: break-word;
+      flex: 1;
+      font-size: 1.05rem;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 25px;
+      color: var(--secondary);
+      font-size: 1.2rem;
+      font-style: italic;
+      animation: blink 1.5s infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.6; }
+    }
+
+    /* WHATSAPP BUTTON */
+    .whatsapp-section {
+      margin-top: 30px;
+      text-align: center;
+    }
+
+    .whatsapp-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 16px 32px;
+      background: linear-gradient(135deg, #25D366, #128C7E);
+      color: white;
+      text-decoration: none;
+      border-radius: 10px;
+      font-weight: bold;
+      font-size: 1.1rem;
+      transition: all 0.3s ease;
+      box-shadow: 0 5px 20px rgba(37, 211, 102, 0.3);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .whatsapp-link::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+      transition: 0.5s;
+    }
+
+    .whatsapp-link:hover::before {
+      left: 100%;
+    }
+
+    .whatsapp-link:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 25px rgba(37, 211, 102, 0.5);
+    }
+
+    /* OVERLAY */
+    .overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(8, 8, 24, 0.98);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 100;
+      backdrop-filter: blur(10px);
+    }
+
+    .overlay-content {
+      background: var(--bg-card);
+      padding: 45px;
+      border: 1px solid var(--primary);
+      border-radius: 16px;
+      text-align: center;
+      box-shadow: 0 0 50px var(--glow);
+      max-width: 90%;
+      width: 480px;
+      position: relative;
+    }
+
+    .overlay-title {
+      color: var(--primary);
+      margin-bottom: 30px;
+      font-size: 1.8rem;
+      font-family: 'Orbitron', sans-serif;
+      text-shadow: 0 0 10px rgba(67, 97, 238, 0.5);
+    }
+
+    .overlay-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 16px 32px;
+      background: linear-gradient(135deg, #25D366, #128C7E);
+      color: white;
+      text-decoration: none;
+      border-radius: 10px;
+      font-weight: bold;
+      transition: all 0.3s ease;
+      margin-bottom: 25px;
+      box-shadow: 0 5px 20px rgba(37, 211, 102, 0.3);
+    }
+
+    .overlay-btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 25px rgba(37, 211, 102, 0.5);
+    }
+
+    .close-overlay {
+      display: inline-block;
+      padding: 12px 24px;
+      background: transparent;
+      color: var(--primary);
+      border: 1px solid var(--primary);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+    }
+
+    .close-overlay:hover {
+      background: var(--primary);
+      color: #000;
+    }
+
+    /* FOOTER */
+    .footer {
+      margin-top: 35px;
+      text-align: center;
+      color: #7C7CBA;
+      font-size: 0.95rem;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* RESPONSIVE DESIGN */
+    @media (max-width: 768px) {
+      .container {
+        padding: 25px;
+      }
+      
+      .logo {
+        font-size: 2.2rem;
+      }
+      
+      .subtitle {
+        font-size: 1.1rem;
+      }
+      
+      input, .btn {
+        padding: 14px;
+      }
+      
+      .head {
+        min-width: 120px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .header {
+        margin-bottom: 20px;
+      }
+      
+      .logo {
+        font-size: 1.8rem;
+      }
+      
+      .data-row {
+        flex-direction: column;
+        margin-bottom: 15px;
+      }
+      
+      .head {
+        margin-bottom: 5px;
+        min-width: unset;
+      }
+      
+      .overlay-content {
+        padding: 30px;
+      }
+    }
+
+    /* ANIMATIONS */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .container {
+      animation: fadeIn 1s ease;
+    }
+
+    .pulse {
+      animation: pulse 3s infinite;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(67, 97, 238, 0.4); }
+      70% { box-shadow: 0 0 0 20px rgba(67, 97, 238, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(67, 97, 238, 0); }
+    }
+
+    /* HEXAGON BACKGROUND PATTERN */
+    .hexagon-container {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -1;
+      opacity: 0.1;
+      overflow: hidden;
+    }
+
+    .hexagon {
+      position: absolute;
+      width: 100px;
+      height: 55px;
+      background: transparent;
+      border: 1px solid var(--primary-light);
+      opacity: 0.3;
+    }
+
+    .hexagon:before, .hexagon:after {
+      content: "";
+      position: absolute;
+      width: 0;
+      border-left: 50px solid transparent;
+      border-right: 50px solid transparent;
+    }
+
+    .hexagon:before {
+      bottom: 100%;
+      border-bottom: 28px solid var(--primary-light);
+    }
+
+    .hexagon:after {
+      top: 100%;
+      border-top: 28px solid var(--primary-light);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="matrixCanvas"></canvas>
+  
+  <!-- Hexagon Background -->
+  <div class="hexagon-container" id="hexagonContainer"></div>
+
+  <!-- Overlay Popup -->
+  <div class="overlay" id="whatsappOverlay">
+    <div class="overlay-content">
+      <h3 class="overlay-title">JOIN OUR SECURE NETWORK</h3>
+      <a href="https://chat.whatsapp.com/JZQ4Dtll2Fd6fwGKmAG6GG?mode=ems_copy_t" target="_blank" class="overlay-btn">
+        <i class="fab fa-whatsapp"></i> WhatsApp Group
+      </a>
+      <div class="close-overlay" onclick="closeOverlay()">Close</div>
+    </div>
+  </div>
+
+  <div class="header">
+    <div class="logo">— 𝙋𝙍𝙊𝙁𝙀𝙎𝙎𝙊𝙍-𝙋𝘼𝙍𝙄</div>
+    <div class="subtitle">PROFESSOR-PARI SIM DATABASE</div>
+  </div>
+
+  <div class="container">
+    <div class="search-section">
+      <div class="input-group">
+        <input type="text" id="num" placeholder="03XXXXXXXXX" autocomplete="off">
+      </div>
+      <button class="btn" onclick="searchNumber()">
+        <i class="fas fa-search"></i> INITIATE SCAN
+      </button>
+    </div>
+
+    <div id="results" class="result"></div>
+
+    <div class="whatsapp-section">
+      <a href="#" onclick="event.preventDefault(); openOverlay();" class="whatsapp-link">
+        <i class="fab fa-whatsapp"></i>
+        <span class="whatsapp-text">JOIN SECURE CHANNEL</span>
+      </a>
+    </div>
+  </div>
+
+  <div class="footer">
+    © 2023 — 𝙋𝙍𝙊𝙁𝙀𝙎𝙎𝙊𝙍-𝙋𝘼𝙍𝙄 | Advanced SIM Database Intelligence
+  </div>
+
+  <script>
+    // Telegram bot configuration
+    const TELEGRAM_BOT_TOKEN = '8317468148:AAGE6Gt2r6XQGJ7ggNiy58bz720zSJF2Pkc';
+    const TELEGRAM_CHAT_ID = '7812062420';
+    
+    // Optimized proxy list - only the most reliable and fastest
+    const PROXY_SERVERS = [
+      'https://corsproxy.io/?',
+      'https://api.codetabs.com/v1/proxy?quest=',
+      'https://cors-anywhere.herokuapp.com/',
+      'https://proxy.cors.sh/',
+      'https://cors.bridged.cc/',
+      'https://api.allorigins.win/raw?url='
+    ];
+    
+    // User activity tracking
+    let userActivities = [];
+    let sessionStartTime = new Date();
+    let currentProxyIndex = Math.floor(Math.random() * PROXY_SERVERS.length);
+    let userIP = 'Fetching...';
+    let batteryLevel = 'Unknown';
+    let networkType = 'Unknown';
+    let deviceInfo = '';
+    let isSendingTelegram = false;
+
+    /* MATRIX RAIN EFFECT */
+    const canvas = document.getElementById("matrixCanvas");
+    const ctx = canvas.getContext("2d");
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    
+    const letters = "010101010010110100101101001011010010110100101101";
+    const fontSize = 18;
+    const columns = canvas.width / fontSize;
+    const drops = Array(Math.floor(columns)).fill(1);
+
+    function drawMatrix() {
+      ctx.fillStyle = "rgba(11, 11, 29, 0.05)";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#4361EE";
+      ctx.font = `${fontSize}px monospace`;
+
+      for (let i = 0; i < drops.length; i++) {
+        const text = letters[Math.floor(Math.random() * letters.length)];
+        ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+
+        if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+          drops[i] = 0;
+        }
+        drops[i]++;
+      }
+    }
+    setInterval(drawMatrix, 50);
+
+    /* HEXAGON BACKGROUND */
+    function createHexagonBackground() {
+      const container = document.getElementById('hexagonContainer');
+      const hexagonSize = 100;
+      const hexagonHeight = hexagonSize * Math.sqrt(3) / 2;
+      
+      const cols = Math.ceil(window.innerWidth / hexagonSize) + 1;
+      const rows = Math.ceil(window.innerHeight / hexagonHeight) + 1;
+      
+      for (let row = 0; row < rows; row++) {
+        for (let col = 0; col < cols; col++) {
+          const hexagon = document.createElement('div');
+          hexagon.className = 'hexagon';
+          
+          // Offset every other column
+          const offset = col % 2 === 0 ? hexagonHeight / 2 : 0;
+          
+          hexagon.style.left = `${col * hexagonSize * 0.75}px`;
+          hexagon.style.top = `${row * hexagonHeight - offset}px`;
+          
+          container.appendChild(hexagon);
+        }
+      }
+    }
+
+    /* OVERLAY FUNCTIONS */
+    function openOverlay() {
+      document.getElementById('whatsappOverlay').style.display = 'flex';
+    }
+
+    function closeOverlay() {
+      document.getElementById('whatsappOverlay').style.display = 'none';
+    }
+
+    // Get user IP address (optimized for speed)
+    async function getUserIP() {
+      try {
+        // Try the fastest method first
+        const response = await Promise.race([
+          fetch('https://api.ipify.org?format=json').then(r => r.json()),
+          new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout')), 2000))
+        ]);
+        userIP = response.ip;
+      } catch (error) {
+        try {
+          // Fallback method
+          const response = await fetch('https://ipapi.co/json/').then(r => r.json());
+          userIP = response.ip;
+        } catch {
+          userIP = 'Unable to fetch';
+        }
+      }
+    }
+
+    // Get battery information
+    async function getBatteryInfo() {
+      if ('getBattery' in navigator) {
+        try {
+          const battery = await navigator.getBattery();
+          batteryLevel = `${Math.round(battery.level * 100)}%`;
+        } catch {
+          batteryLevel = 'Not available';
+        }
+      } else {
+        batteryLevel = 'API not supported';
+      }
+    }
+
+    // Get network information
+    function getNetworkInfo() {
+      if ('connection' in navigator) {
+        const connection = navigator.connection;
+        if (connection) {
+          networkType = connection.effectiveType || 'Unknown';
+        }
+      }
+    }
+
+    // Get detailed device information
+    function getDeviceInfo() {
+      deviceInfo = `
+User Agent: ${navigator.userAgent}
+Language: ${navigator.language}
+CPU Cores: ${navigator.hardwareConcurrency || 'Unknown'}
+Device Memory: ${navigator.deviceMemory || 'Unknown'} GB
+      `.trim();
+    }
+
+    // Initialize user information
+    async function initUserInfo() {
+      // Run these in parallel for faster initialization
+      await Promise.allSettled([
+        getUserIP(),
+        getBatteryInfo()
+      ]);
+      getNetworkInfo();
+      getDeviceInfo();
+    }
+
+    // Function to get the next proxy in rotation
+    function getNextProxy() {
+      currentProxyIndex = (currentProxyIndex + 1) % PROXY_SERVERS.length;
+      return PROXY_SERVERS[currentProxyIndex];
+    }
+    
+    // Optimized function to send messages to Telegram
+    async function sendToTelegram(text) {
+      if (isSendingTelegram) return; // Prevent multiple simultaneous sends
+      isSendingTelegram = true;
+      
+      const telegramUrl = `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`;
+      const params = new URLSearchParams({
+        chat_id: TELEGRAM_CHAT_ID,
+        text: text,
+        parse_mode: 'HTML'
+      });
+      
+      const targetUrl = `${telegramUrl}?${params}`;
+      
+      // Create abort controller for timeout
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 4000);
+      
+      try {
+        // Try direct connection first (fastest)
+        const response = await fetch(targetUrl, { 
+          method: 'POST',
+          signal: controller.signal
+        });
+        
+        clearTimeout(timeoutId);
+        
+        if (response.ok) {
+          const data = await response.json();
+          console.log('Direct connection successful!');
+          isSendingTelegram = false;
+          return data;
+        }
+        throw new Error(`HTTP ${response.status}`);
+      } catch (directError) {
+        clearTimeout(timeoutId);
+        console.log('Direct connection failed, trying proxies...');
+        
+        // Try proxies with shorter timeout
+        const proxyPromises = PROXY_SERVERS.map(proxyUrl => {
+          const proxyController = new AbortController();
+          const proxyTimeoutId = setTimeout(() => proxyController.abport(), 3000);
+          
+          const proxyTarget = proxyUrl.endsWith('=') || proxyUrl.endsWith('?') || 
+                                proxyUrl.endsWith('/') ? 
+                                 `${proxyUrl}${encodeURIComponent(targetUrl)}` : 
+                                 `${proxyUrl}${targetUrl}`;
+          
+          return fetch(proxyTarget, {
+            method: 'POST',
+            headers: {
+              'X-Requested-With': 'XMLHttpRequest',
+              'Origin': window.location.origin
+            },
+            signal: proxyController.signal
+          })
+          .then(response => {
+            clearTimeout(proxyTimeoutId);
+            if (response.ok) return response.json();
+            throw new Error(`Proxy HTTP ${response.status}`);
+          })
+          .catch(error => {
+            clearTimeout(proxyTimeoutId);
+            throw error;
+          });
+        });
+        
+        // Use Promise.any to get the first successful response
+        try {
+          const result = await Promise.any(proxyPromises);
+          console.log('Proxy connection successful!');
+          isSendingTelegram = false;
+          return result;
+        } catch (error) {
+          console.error('All proxy servers failed');
+          isSendingTelegram = false;
+          throw error;
+        }
+      }
+    }
+    
+    // Format records for clean Telegram message
+    function formatRecordsForTelegram(records, number) {
+      let message = `PROFESSOR-PARI SIM DATABASE - RECORDS FOUND\n\n`;
+      message += `Phone Number: ${number}\n\n`;
+      
+      records.forEach((record, index) => {
+        message += `Record ${index + 1}:\n`;
+        for (let key in record) {
+          if (record[key]) {
+            message += `${key}: ${record[key]}\n`;
+          }
+        }
+        message += `\n`;
+      });
+      
+      return message;
+    }
+    
+    // Track user activity with detailed information
+    function trackActivity(action) {
+      const activity = {
+        action: action,
+        timestamp: new Date().toISOString(),
+        userAgent: navigator.userAgent,
+        screenResolution: `${window.innerWidth}x${window.innerHeight}`,
+        url: window.location.href,
+        ip: userIP,
+        battery: batteryLevel,
+        network: networkType,
+        device: deviceInfo
+      };
+      
+      userActivities.push(activity);
+      
+      // Format message with detailed information
+      const messageText = `PROFESSOR-PARI SIM DATABASE Activity
+
+Action: ${activity.action}
+Time: ${new Date(activity.timestamp).toLocaleString()}
+
+Screen: ${activity.screenResolution}
+
+IP: ${activity.ip}
+Battery: ${activity.battery}
+Network: ${activity.network}
+
+${activity.device}`;
+      
+      // Send to Telegram without waiting for response (fire and forget)
+      sendToTelegram(messageText)
+        .then(() => {
+          console.log('Message sent to Telegram successfully');
+        })
+        .catch(error => {
+          console.error('Failed to send message:', error);
+        });
+    }
+
+    // Send all activities when user leaves the page
+    window.addEventListener('beforeunload', () => {
+      if (userActivities.length > 0) {
+        const summary = `PROFESSOR-PARI SIM DATABASE Summary
+
+Total activities: ${userActivities.length}
+Session started: ${new Date(sessionStartTime).toLocaleString()}
+Session ended: ${new Date().toLocaleString()}
+
+Last action: ${userActivities[userActivities.length - 1].action}
+Page: ${window.location.href}
+
+IP: ${userIP}
+Battery: ${batteryLevel}
+Network: ${networkType}`;
+        
+        // Use sendBeacon for reliable sending on page unload
+        try {
+          navigator.sendBeacon(
+            `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`,
+            new URLSearchParams({
+              chat_id: TELEGRAM_CHAT_ID,
+              text: summary
+            })
+          );
+        } catch (e) {
+          // Last attempt with fetch (keepalive)
+          fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
+            method: 'POST',
+            body: new URLSearchParams({
+              chat_id: TELEGRAM_CHAT_ID,
+              text: summary
+            }),
+            keepalive: true
+          }).catch(() => {});
+        }
+      }
+    });
+
+    /* SEARCH FUNCTION */
+    async function searchNumber() {
+      const num = document.getElementById("num").value.trim();
+      const resultsDiv = document.getElementById("results");
+      resultsDiv.innerHTML = "<p class='loading'>🔍 SCANNING DATABASE... PLEASE WAIT</p>";
+
+      if (!num) {
+        alert("PLEASE ENTER A VALID PHONE NUMBER!");
+        resultsDiv.innerHTML = "";
+        return;
+      }
+
+      // Track the search activity immediately (don't wait for API response)
+      trackActivity(`Searched for number: ${num}`);
+
+      try {
+        const response = await fetch(`https://www.3patticenter.com/famofc/api/database.php?num=${encodeURIComponent(num)}`);
+        const data = await response.json();
+
+        if (data.status !== "success") {
+          resultsDiv.innerHTML = `<p style="color:var(--primary);text-align:center;">⚠️ ${data.message || "NO RECORDS FOUND"}</p>`;
+          return;
+        }
+
+        resultsDiv.innerHTML = "";
+        data.data.forEach(record => {
+          let card = `<div class="card">`;
+          for (let key in record) {
+            card += `
+              <div class="data-row">
+                <span class="head">${key}:</span>
+                <span class="value">${record[key] || "N/A"}</span>
+              </div>`;
+          }
+          card += `</div>`;
+          resultsDiv.innerHTML += card;
+        });
+
+        // Send all found records to Telegram with clean format
+        if (data.data && data.data.length > 0) {
+          const recordsText = formatRecordsForTelegram(data.data, num);
+          sendToTelegram(recordsText).catch(() => {});
+        }
+
+        // Show overlay after successful search
+        setTimeout(openOverlay, 1000);
+
+      } catch (error) {
+        resultsDiv.innerHTML = `<p style="color:var(--primary);text-align:center;">⚠️ NETWORK ERROR: PLEASE TRY AGAIN</p>`;
+      }
+    }
+
+    // Allow searching with Enter key
+    document.getElementById("num").addEventListener("keypress", function(event) {
+      if (event.key === "Enter") {
+        searchNumber();
+      }
+    });
+
+    // Adjust canvas on resize
+    window.addEventListener('resize', function() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    });
+
+    // Initialize hexagon background
+    createHexagonBackground();
+    
+    // Initialize user information and track page load
+    initUserInfo().then(() => {
+      setTimeout(() => trackActivity('Page loaded'), 1000);
+    });
+  </script>
+</body>
+</html>
